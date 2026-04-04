@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>OpenRPG - Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0a0f1a;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-card {
+    background: rgba(20, 22, 27, 0.95);
+    backdrop-filter: blur(16px);
+    border-radius: 24px;
+    padding: 32px 28px;
+    width: 380px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .login-logo {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .login-logo img {
+    max-width: 100px;
+    height: auto;
+  }
+  .login-title {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff, #5865f2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 8px;
+  }
+  .tab {
+    background: transparent;
+    border: none;
+    padding: 8px 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #aaa;
+    cursor: pointer;
+    flex: 1;
+    text-align: center;
+    transition: 0.2s;
+  }
+  .tab.active {
+    color: #5865f2;
+    border-bottom: 2px solid #5865f2;
+  }
+  .input-group {
+    margin-bottom: 20px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: #ccc;
+  }
+  .input-group input {
+    width: 100%;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: white;
+    font-size: 0.95rem;
+    transition: 0.2s;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: #5865f2;
+  }
+  .login-btn {
+    width: 100%;
+    background: #5865f2;
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-weight: 600;
+    font-size: 1rem;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: 8px;
+  }
+  .login-btn:hover {
+    background: #4752c4;
+  }
+  .error-message {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    text-align: center;
+    color: #ed4245;
+    background: rgba(237,66,69,0.15);
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="login-card">
+  <div class="login-logo">
+    <img src=".logo/logo.png" alt="OpenRPG" onerror="this.style.display='none'; this.parentElement.innerHTML='<h2 style=\'margin:0;\'>OpenRPG</h2>';">
+  </div>
+  <div class="login-title">OpenRPG</div>
+  <div class="tabs">
+    <button class="tab active" data-tab="login">Login</button>
+    <button class="tab" data-tab="register">Cadastro</button>
+  </div>
+  <div id="loginPanel">
+    <div class="input-group">
+      <label>E-mail</label>
+      <input type="email" id="loginEmail" placeholder="seu@email.com">
+    </div>
+    <div class="input-group">
+      <label>Senha</label>
+      <input type="password" id="loginPassword" placeholder="********">
+    </div>
+    <button id="loginBtn" class="login-btn">Entrar</button>
+    <div id="loginStatus" class="error-message"></div>
+  </div>
+  <div id="registerPanel" class="hidden">
+    <div class="input-group">
+      <label>Nickname</label>
+      <input type="text" id="regNickname" placeholder="Como quer ser chamado?">
+    </div>
+    <div class="input-group">
+      <label>E-mail</label>
+      <input type="email" id="regEmail" placeholder="seu@email.com">
+    </div>
+    <div class="input-group">
+      <label>Senha</label>
+      <input type="password" id="regPassword" placeholder="mínimo 6 caracteres">
+    </div>
+    <div class="input-group">
+      <label>Confirmar senha</label>
+      <input type="password" id="regConfirm" placeholder="digite novamente">
+    </div>
+    <button id="registerBtn" class="login-btn">Cadastrar</button>
+    <div id="registerStatus" class="error-message"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getDatabase, ref, set } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD3NOMlLrQTTHYtFm_J91j1SFU8cOp1kG0",
+    authDomain: "cyberpunkred-48a5e.firebaseapp.com",
+    projectId: "cyberpunkred-48a5e",
+    storageBucket: "cyberpunkred-48a5e.firebasestorage.app",
+    messagingSenderId: "351008003096",
+    appId: "1:351008003096:web:3fd9c760f6fccb39f81f6d"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+
+  const loginPanel = document.getElementById('loginPanel');
+  const registerPanel = document.getElementById('registerPanel');
+  const tabs = document.querySelectorAll('.tab');
+  const loginBtn = document.getElementById('loginBtn');
+  const registerBtn = document.getElementById('registerBtn');
+  const loginEmail = document.getElementById('loginEmail');
+  const loginPassword = document.getElementById('loginPassword');
+  const regNickname = document.getElementById('regNickname');
+  const regEmail = document.getElementById('regEmail');
+  const regPassword = document.getElementById('regPassword');
+  const regConfirm = document.getElementById('regConfirm');
+  const loginStatus = document.getElementById('loginStatus');
+  const registerStatus = document.getElementById('registerStatus');
+
+  tabs.forEach(tab => {
+    tab.onclick = () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      if (tab.dataset.tab === 'login') {
+        loginPanel.classList.remove('hidden');
+        registerPanel.classList.add('hidden');
+        loginStatus.innerText = '';
+      } else {
+        loginPanel.classList.add('hidden');
+        registerPanel.classList.remove('hidden');
+        registerStatus.innerText = '';
+      }
+    };
+  });
+
+  loginBtn.onclick = async () => {
+    const email = loginEmail.value.trim();
+    const pass = loginPassword.value;
+    if (!email) { loginStatus.innerText = 'Preencha o e-mail'; return; }
+    if (!pass) { loginStatus.innerText = 'Preencha a senha'; return; }
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      window.location.href = 'dashboard.html';
+    } catch (err) {
+      let msg = '';
+      if (err.code === 'auth/invalid-email') msg = 'E-mail inválido';
+      else if (err.code === 'auth/user-not-found') msg = 'E-mail não cadastrado';
+      else if (err.code === 'auth/wrong-password') msg = 'Senha incorreta';
+      else msg = 'Erro ao fazer login';
+      loginStatus.innerText = msg;
+    }
+  };
+
+  registerBtn.onclick = async () => {
+    const nick = regNickname.value.trim();
+    const email = regEmail.value.trim();
+    const pass = regPassword.value;
+    const confirm = regConfirm.value;
+    if (!nick || !email || !pass) { registerStatus.innerText = 'Preencha todos os campos'; return; }
+    if (pass !== confirm) { registerStatus.innerText = 'Senhas diferentes'; return; }
+    if (pass.length < 6) { registerStatus.innerText = 'Mínimo 6 caracteres'; return; }
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: nick });
+      await set(ref(db, `users/${cred.user.uid}`), { name: nick, email, friends: {}, notes: {} });
+      registerStatus.innerText = 'Cadastro realizado! Faça login.';
+      regNickname.value = ''; regEmail.value = ''; regPassword.value = ''; regConfirm.value = '';
+      document.querySelector('.tab[data-tab="login"]').click();
+    } catch (err) {
+      let msg = err.code === 'auth/email-already-in-use' ? 'E-mail já cadastrado' : (err.code === 'auth/invalid-email' ? 'E-mail inválido' : 'Erro ao cadastrar');
+      registerStatus.innerText = msg;
+    }
+  };
+</script>
+</body>
+</html>
